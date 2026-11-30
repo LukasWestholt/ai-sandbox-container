@@ -1,0 +1,2 @@
+# these end up in Linux containers, also when cloned on Windows
+* text=auto eol=lf

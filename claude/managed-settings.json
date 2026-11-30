@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "disableBypassPermissionsMode": "disable"
+  },
+  "isolatePeerMachines": true,
+  "disableClaudeAiConnectors": true,
+  "enableArtifact": false
+}
