@@ -1,2 +1,0 @@
-[credential "https://github.com"]
-	helper = "!f() { test \"$1\" = get && echo username=x-access-token && echo \"password=$(cat /run/secrets/git_token)\"; }; f"

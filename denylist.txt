@@ -1,0 +1,2 @@
+# claude.ai connectors; deny wins over the rules the Claude template brings along
+mcp-proxy.anthropic.com
