@@ -81,8 +81,9 @@ bestätigen.
 |---|---|
 | Aktive Regeln | `sbx policy ls winbox --wide` |
 | Blockierte Ziele | `sbx policy log winbox` |
-| Ziel freigeben | `allowlist.txt` ergänzen, `setup.ps1` erneut ausführen |
-| Freigabe zurücknehmen | `sbx policy rm network --sandbox winbox --resource HOST` |
+| Ziel freigeben | `HOST:443` in `allowlist.txt` ergänzen, `setup.ps1` erneut ausführen |
+| Freigabe zurücknehmen | `sbx policy rm network --sandbox winbox --resource HOST:443` |
+| SSH-Sperre prüfen | `sbx exec winbox ssh-add -l` darf keine Keys anzeigen |
 | Token ersetzen | `sbx secret set github --sandbox winbox -f` |
 | Anhalten | `sbx stop winbox` |
 | Alles löschen | `sbx rm winbox`, `sbx secret rm github --sandbox winbox` |
@@ -90,8 +91,13 @@ bestätigen.
 Fragt `sbx` nach der Freigabe eines unbekannten Ziels, gib nur frei, was du erwartest.
 
 In der Sandbox hat Claude `sudo` und einen eigenen Docker-Daemon. Installierte Pakete bleiben bis
-`sbx rm` erhalten. Paketquellen wie `registry.npmjs.org`, `pypi.org` und `files.pythonhosted.org`
-oder `repo.maven.apache.org` musst du dafür freigeben.
+`sbx rm` erhalten. Paketquellen wie `registry.npmjs.org:443`, `pypi.org:443` und
+`files.pythonhosted.org:443` oder `repo.maven.apache.org:443` musst du dafür freigeben.
+
+Immer mit Port eintragen: Ein Hostname ohne Port erlaubt
+[jeden Port](https://docs.docker.com/ai/governance/reference/network-rules/#hostname-patterns),
+also auch SSH. Zusammen mit einem weitergereichten SSH-Agent ließe sich so am Read-only-Token vorbei
+pushen. `setup.ps1` schaltet die Weiterleitung deshalb zusätzlich ab; lass sie aus.
 
 ## Restrisiken
 

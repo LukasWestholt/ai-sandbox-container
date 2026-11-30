@@ -50,6 +50,8 @@ weakens the setup, so call out such trade-offs.
 
 ## Constraints
 
+- Allowlist entries need a port (`host:443`). A bare hostname opens every port, and with SSH agent
+  forwarding that would allow pushing past the read-only token. Keep forwarding disabled as well.
 - `allowlist.txt` is not the complete set of reachable hosts: the `sbx` Claude template adds its own
   rules. Blocking one of those needs `denylist.txt`, since deny wins over allow.
 - `setup.ps1` creates everything only when the sandbox does not exist. Re-runs apply the two host

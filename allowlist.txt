@@ -1,5 +1,6 @@
-api.anthropic.com
-claude.ai
-claude.com
-platform.claude.com
-github.com
+# always give a port: a bare hostname opens every port, including SSH
+api.anthropic.com:443
+claude.ai:443
+claude.com:443
+platform.claude.com:443
+github.com:443
