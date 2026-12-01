@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A setup script for a sandboxed, remotely controllable Claude Code session on **Windows 11** (x86-64),
 built on Docker Sandboxes (`sbx`), so that sessions elsewhere can delegate tasks to it. Development
-happens on Linux with Podman; neither `sbx` nor PowerShell is installed there. `README.md` (German)
-is the operator guide: setup, daily use, maintenance, residual risks.
+happens on Linux with Podman; neither `sbx` nor PowerShell is installed there. `README.md` is the
+operator guide: setup, daily use, maintenance, residual risks.
 
 There is no build, linter or test suite.
 
@@ -37,7 +37,7 @@ podman run --rm -v "$PWD:/repo:ro,Z" -v "$STUB:/stub:ro,Z" mcr.microsoft.com/pow
 This only checks control flow and argument passing. It says nothing about real `sbx` behaviour or
 Windows PowerShell 5.1. Verify new `sbx` commands against
 `https://docs.docker.com/reference/cli/sbx/` (append `.md` to a page for plain text), and keep the
-"Teststand" section of the README accurate.
+"Test Setup" section of the README accurate.
 
 ## Design
 

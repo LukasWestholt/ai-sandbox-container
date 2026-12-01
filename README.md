@@ -1,131 +1,131 @@
 # ai-sandbox-container
 
-Claude Code als per Remote Control erreichbare Session auf einem Windows-11-Rechner, abgeschottet
-mit [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`).
+Claude Code as a Remote-Control-reachable session on a Windows 11 machine, isolated with
+[Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`).
 
 ```
-claude.ai / Laptop  <-->  api.anthropic.com  <--  sbx-Proxy auf dem Host  <--  Mini-VM mit Claude
-                                                  (Netzregeln, Secrets)
+claude.ai / laptop  <-->  api.anthropic.com  <--  sbx proxy on the host  <--  mini VM with Claude
+                                                  (network rules, secrets)
 ```
 
-- Jede Sandbox ist eine eigene VM mit eigenem Kernel.
-- Kein Ordner vom Windows-Rechner wird eingebunden.
-- GitHub-Token und Claude-Login bleiben auf dem Host. Der Proxy setzt sie in Anfragen ein.
-- Ausgehend ist alles gesperrt, was keine Regel erlaubt.
+- Each sandbox is its own VM with its own kernel.
+- No folder from the Windows machine is mounted in.
+- The GitHub token and Claude login stay on the host. The proxy injects them into requests.
+- Everything outbound is blocked unless a rule allows it.
 
-> **Noch nicht auf Windows getestet.** Siehe [Teststand](#teststand).
+> **Not yet fully verified end-to-end on Windows.** See [Test Setup](#test-setup).
 
-## Einrichtung
+## Setup
 
-Voraussetzungen: Windows 11 (x86-64), Docker-Konto, claude.ai-Abo. Docker Desktop ist nicht nötig.
+Prerequisites: Windows 11 (x86-64), a Docker account, a claude.ai subscription. Docker Desktop is
+not required.
 
-**1. Einmalig, PowerShell als Administrator** (danach ggf. neu starten):
+**1. One-time, PowerShell as Administrator** (restart afterward if needed):
 
 ```powershell
 Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All
 ```
 
-**2. `sbx` installieren** (neues, normales Terminal danach öffnen):
+**2. Install `sbx`** (open a new, regular terminal afterward):
 
 ```powershell
 winget install -h Docker.sbx
 sbx login
 ```
 
-**3. GitHub-Token** anlegen (Settings > Developer settings > Fine-grained tokens):
-nur die benötigten Repos, Berechtigung **Contents: Read-only**, mit Ablaufdatum.
+**3. Create a GitHub token** (Settings > Developer settings > Fine-grained tokens): only the
+repos you need, **Contents: Read-only** permission, with an expiration date.
 
-**4. Sandbox einrichten** (in diesem Ordner):
+**4. Set up the sandbox** (in this folder):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Memory 24g
 ```
 
-`-Memory` und `-Cpus` sind optional. Ohne Angabe gibt es alle CPUs und die Hälfte des RAM,
-höchstens 32 GB. `-Name` ändert den Namen (Standard `winbox`).
+`-Memory` and `-Cpus` are optional. Without them you get all CPUs and half the RAM, at most
+32 GB. `-Name` changes the sandbox name (default `winbox`).
 
-**5. Starten und anmelden:**
+**5. Start and log in:**
 
 ```powershell
 sbx run --name winbox -- --remote-control winbox
 ```
 
-In der Session `/login` ausführen. Falls Remote Control danach nicht aktiv ist: `/remote-control`.
+Run `/login` in the session. If Remote Control isn't active afterward: `/remote-control`.
 
-**6. Optional, nach erfolgreichem Login:** verhindern, dass die Sandbox Links im Windows-Browser
-öffnet (gilt für alle Sandboxes):
+**6. Optional, after a successful login:** prevent the sandbox from opening links in the Windows
+browser (applies to all sandboxes):
 
 ```powershell
 sbx settings set browser.enabled false
 ```
 
-## Benutzen
+## Usage
 
-- Browser oder Handy: claude.ai/code, Session `winbox`.
-- Aus einer Laptop-Session: `/remote-control`, dann `/list-agents`, dann z. B.
-  "Bitte winbox, `https://github.com/ORG/REPO` zu klonen, die Tests auszuführen und das Ergebnis zu melden."
-- Nur per HTTPS klonen. Pushen geht mit dem Read-only-Token nicht; Ergebnisse kommen als Diff
-  zurück oder per `sbx cp winbox:/home/agent/workspace/REPO .`
-- Das Terminal mit `sbx run` offen lassen und den Windows-Standby abschalten.
+- Browser or phone: claude.ai/code, session `winbox`.
+- From a laptop session: `/remote-control`, then `/list-agents`, then e.g. "Please ask winbox to
+  clone `https://github.com/ORG/REPO`, run the tests, and report the result."
+- Clone over HTTPS only. Pushing doesn't work with the read-only token; results come back as a
+  diff or via `sbx cp winbox:/home/agent/workspace/REPO .`
+- Leave the terminal with `sbx run` open and disable Windows standby.
 
-Claude läuft in der Sandbox **ohne Rückfragen** (`--dangerously-skip-permissions`, Vorgabe von
-`sbx`). Nachrichten von einer Session mit Rückfragen musst du deshalb voraussichtlich in winbox
-bestätigen.
+Claude runs in the sandbox **without confirmation prompts** (`--dangerously-skip-permissions`,
+`sbx`'s default). You will likely need to confirm, inside winbox, messages sent from a session
+that does prompt for confirmation.
 
-**Auf dem Laptop:** die Session nicht ohne Rückfragen laufen lassen und in
-`~/.claude/settings.json` `"isolatePeerMachines": true` setzen. winbox kann dir Nachrichten schicken.
+**On the laptop:** don't run that session without confirmation prompts, and set
+`"isolatePeerMachines": true` in `~/.claude/settings.json`. winbox can send you messages.
 
-## Pflege
+## Maintenance
 
-| Was | Wie |
+| What | How |
 |---|---|
-| Aktive Regeln | `sbx policy ls winbox --wide` |
-| Blockierte Ziele | `sbx policy log winbox` |
-| Ziel freigeben | `HOST:443` in `allowlist.txt` ergänzen, `setup.ps1` erneut ausführen |
-| Freigabe zurücknehmen | `sbx policy rm network --sandbox winbox --resource HOST:443` |
-| SSH-Sperre prüfen | `sbx exec winbox ssh-add -l` darf keine Keys anzeigen |
-| Token ersetzen | `sbx secret set github --sandbox winbox -f` |
-| Anhalten | `sbx stop winbox` |
-| Alles löschen | `sbx rm winbox`, `sbx secret rm github --sandbox winbox` |
+| Active rules | `sbx policy ls winbox --wide` |
+| Blocked targets | `sbx policy log winbox` |
+| Allow a target | add `HOST:443` to `allowlist.txt`, re-run `setup.ps1` |
+| Revoke an allowance | `sbx policy rm network --sandbox winbox --resource HOST:443` |
+| Check the SSH block | `sbx exec winbox ssh-add -l` should show no keys |
+| Replace the token | `sbx secret set github --sandbox winbox -f` |
+| Stop | `sbx stop winbox` |
+| Delete everything | `sbx rm winbox`, `sbx secret rm github --sandbox winbox` |
 
-Fragt `sbx` nach der Freigabe eines unbekannten Ziels, gib nur frei, was du erwartest.
+If `sbx` asks to allow an unknown target, only allow what you expect.
 
-In der Sandbox hat Claude `sudo` und einen eigenen Docker-Daemon. Installierte Pakete bleiben bis
-`sbx rm` erhalten. Paketquellen wie `registry.npmjs.org:443`, `pypi.org:443` und
-`files.pythonhosted.org:443` oder `repo.maven.apache.org:443` musst du dafür freigeben.
+Inside the sandbox, Claude has `sudo` and its own Docker daemon. Installed packages persist
+until `sbx rm`. Package sources like `registry.npmjs.org:443`, `pypi.org:443`, and
+`files.pythonhosted.org:443` or `repo.maven.apache.org:443` need to be allowed for that.
 
-Immer mit Port eintragen: Ein Hostname ohne Port erlaubt
-[jeden Port](https://docs.docker.com/ai/governance/reference/network-rules/#hostname-patterns),
-also auch SSH. Zusammen mit einem weitergereichten SSH-Agent ließe sich so am Read-only-Token vorbei
-pushen. `setup.ps1` schaltet die Weiterleitung deshalb zusätzlich ab; lass sie aus.
+Always enter a port: a hostname without one allows
+[every port](https://docs.docker.com/ai/governance/reference/network-rules/#hostname-patterns),
+including SSH. Combined with a forwarded SSH agent, that would let you push past the read-only
+token. `setup.ps1` disables forwarding for this reason too; leave it off.
 
-## Restrisiken
+## Residual risks
 
-- Die Claude-Vorlage von `sbx` bringt **eigene Netzregeln** mit, die zusätzlich zu `allowlist.txt`
-  gelten. Prüfe die tatsächlich erlaubten Ziele mit `sbx policy ls winbox --wide`.
-- Claude kann Token und Login nicht lesen, aber **benutzen**, solange die Sandbox läuft.
-- Erlaubte Ziele taugen auch zum Datenabfluss.
-- Einstellungen innerhalb der Sandbox sind keine Grenze, denn Claude hat dort `sudo`. Wirksam ist
-  nur, was auf dem Host durchgesetzt wird.
-- Transkripte der Remote-Control-Session liegen auf Anthropic-Servern.
-- `sbx` ändert sich schnell. Remote Control war dort schon einmal
-  [nach einem Update defekt](https://github.com/docker/sbx-releases/issues/664).
+- `sbx`'s Claude template brings its **own network rules**, which apply in addition to
+  `allowlist.txt`. Check the actually allowed targets with `sbx policy ls winbox --wide`.
+- Claude can't read the token and login, but can **use** them while the sandbox is running.
+- Allowed targets can also be used for data exfiltration.
+- Settings inside the sandbox are not a boundary, since Claude has `sudo` there. Only what's
+  enforced on the host is effective.
+- Transcripts of the Remote Control session live on Anthropic's servers.
+- `sbx` changes fast. Remote Control was already
+  [broken by an update once](https://github.com/docker/sbx-releases/issues/664).
 
-## Bekannte Probleme
+## Known issues
 
-- Reiner Servermodus (`claude remote-control`): die
-  [Behebung](https://github.com/docker/sbx-releases/issues/483) ist weniger klar bestätigt, daher
-  hier die interaktive Variante.
-- [Session-MCP liefert 403](https://github.com/docker/sbx-releases/issues/917) (Stand 30.11.2026 offen).
+- Pure server mode (`claude remote-control`): the
+  [fix](https://github.com/docker/sbx-releases/issues/483) is less clearly confirmed, hence the
+  interactive variant used here.
+- [Session MCP returns 403](https://github.com/docker/sbx-releases/issues/917) (open as of
+  2026-11-30).
 
-## Teststand
+## Test Setup
 
-Stand 30.11.2026: Die Befehle stammen aus der Dokumentation von Docker. `setup.ps1` wurde nur mit
-PowerShell 7 unter Linux und einer Attrappe statt `sbx` durchgespielt.
+`setup.ps1`'s control flow and argument passing are checked in a PowerShell container against a
+stand-in `sbx` that records its arguments; see "Testing" in `CLAUDE.md` for the stub and the
+exact command.
 
-**Nicht** geprüft: echtes `sbx`, Windows PowerShell 5.1, Anmeldung, GitHub-Token, Netzregeln,
-Remote Control und Nachrichten zwischen Sessions.
-
-## Frühere Variante
-
-Der selbstgebaute Aufbau mit Docker Compose und Squid-Proxy steht im Commit `2fa69e2`.
+**Not covered by that stub:** real `sbx` behavior, Windows PowerShell 5.1, login, the GitHub
+token, network rules, Remote Control, and messages between sessions. Those have to be checked by
+hand against a real sandbox, using the commands under "Setup" and "Maintenance" above.
