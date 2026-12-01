@@ -42,6 +42,7 @@ if ($isNew) {
     Invoke-Sbx settings set claude.remoteControl true
     Invoke-Sbx settings set ssh.agentForwardingEnabled false
     Invoke-Sbx settings set sandbox.fuse false
+    Invoke-Sbx settings set telemetry.disabled true
     Invoke-Sbx daemon restart
 
     # no workspace path: nothing from the Windows file system gets mounted
